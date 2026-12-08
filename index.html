@@ -14,6 +14,9 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232f6b2f'/%3E%3Crect y='8' width='16' height='8' fill='%236b4a2b'/%3E%3C/svg%3E"
     />
+    <script type="module" crossorigin src="./index-B6t-xkf6.js"></script>
+    <link rel="modulepreload" crossorigin href="./three-uYpDJX2G.js">
+    <link rel="stylesheet" crossorigin href="./index-BnwWHAwc.css">
   </head>
   <body>
     <div id="app">
@@ -21,6 +24,24 @@
       <div id="ui-root"></div>
       <noscript>PIXEL WILD requires JavaScript and WebGL2.</noscript>
     </div>
-    <script type="module" src="/src/main.js"></script>
+    <script>
+      // Shown only if the game script never starts (e.g. the raw source folder was published
+      // instead of the built site). main.js sets __PW_STARTED and removes this notice.
+      (function () {
+        function notice() {
+          if (window.__PW_STARTED || document.getElementById('pw-start-notice')) return;
+          var d = document.createElement('div');
+          d.id = 'pw-start-notice';
+          d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#0d1a12;color:#e8f3e8;font:16px/1.5 system-ui,sans-serif;text-align:center;z-index:99';
+          d.innerHTML = '<div style="max-width:560px"><h2 style="color:#ffc94d;margin:0 0 12px">PIXEL WILD chưa khởi động được</h2>' +
+            '<p>Trang này đang phục vụ <b>mã nguồn</b> chưa build (hoặc mạng quá chậm). ' +
+            'Hãy đưa bản đã build (<code>index.html</code> + các file <code>.js</code>/<code>.css</code>) lên GitHub Pages, ' +
+            'hoặc bật GitHub Actions trong Settings → Pages. Xem README.</p></div>';
+          document.body.appendChild(d);
+        }
+        window.__pwNotice = notice;
+        setTimeout(notice, 8000);
+      })();
+    </script>
   </body>
 </html>
