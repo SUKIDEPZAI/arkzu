@@ -21,6 +21,8 @@ import { ChunkManager } from '../world/ChunkManager.js';
 import { DayNightCycle } from '../world/DayNightCycle.js';
 import { randomWorldName, seedFromInput } from '../world/SeedGenerator.js';
 import { Player } from '../player/Player.js';
+import { FootstepEmitter } from '../player/FootstepEmitter.js';
+import { BLOCKS, BlockIds, AIR } from '../world/Voxel.js';
 import { PlayerController } from '../player/PlayerController.js';
 import { PlayerInteraction } from '../player/PlayerInteraction.js';
 import { PlayerModel } from '../player/PlayerAnimation.js';
@@ -59,6 +61,7 @@ export class Game {
     this.session = null;
     this.player = null;
     this.controller = null;
+    this.footsteps = null;
     this.interaction = null;
     this.useTouch = false;
     this._backdropAngle = 0;
@@ -130,6 +133,7 @@ export class Game {
     this.renderer.setPixelRatioCap(this.preset.pixelRatioCap);
     this.cameraCtl.setAspect(this.renderer.aspect);
     this.cameraCtl.setFov(s.fov);
+    this.assets.setAnisotropy(this.preset.anisotropy ?? 1, this.renderer.three.capabilities.getMaxAnisotropy());
     this.lighting.setShadows(s.shadows);
     this.renderer.setShadows(s.shadows, this.sceneManager.scene);
     this.sceneManager.setViewDistance(this._effectiveRenderDistance());
@@ -181,6 +185,8 @@ export class Game {
     const notify = (text, opts) => this.ui.notifications.show(text, opts);
     return {
       getSettings: () => this.settings,
+      getInventory: () => this.player?.inventory ?? null,
+      assignBlock: (name) => this.assignBlock(name),
       updateSettings: (patch) => this.updateSettings(patch),
       toggleFullscreen: () => this.toggleFullscreen(),
       getStorageInfo: () => ({ backend: this.save.backend, persistent: this.save.isPersistent }),
@@ -318,6 +324,7 @@ export class Game {
     this.player = player;
 
     this.controller = new PlayerController(player, this.input, session.chunks, this.bus);
+    this.footsteps = new FootstepEmitter(this.bus, (x, y, z) => session.chunks.getVoxel(x, y, z));
     this.controller.autoJump = this.settings.autoJump;
     this.interaction = new PlayerInteraction({
       player,
@@ -340,6 +347,7 @@ export class Game {
     this.ui.showHud();
     this._syncTouchVisibility();
     this._autosaveTimer = 0;
+    this.footsteps.reset();
     if (!this.useTouch) this.input.mouse.request();
     // Write the record straight away so "Continue" can find a brand-new world.
     this.saveWorld();
@@ -352,6 +360,50 @@ export class Game {
     while (overlapsSolid(body, this._isSolid) && guard++ < 70) body.position.y += 1;
     this.player.prev.y = body.position.y;
     this.controller.resetFall();
+  }
+
+  /** Pauses and opens the creative block palette (B key / pause menu). */
+  openBlockPalette() {
+    if (!this.player) return;
+    if (this.state.is(GameStates.PLAYING)) this.pause();
+    if (this.state.is(GameStates.PAUSED)) this.ui.openBlockPalette();
+  }
+
+  /** Puts a block into the selected hotbar slot. */
+  assignBlock(name) {
+    const inv = this.player?.inventory;
+    if (!inv || !inv.setSlot(inv.selected, name)) return;
+    this.ui.notifications.show(`Slot ${inv.selected + 1}: ${BLOCKS[BlockIds[name]].display}`, { duration: 1200 });
+  }
+
+  /**
+   * Debug only (?debug): builds a floating platform with a wall of every placeable block in
+   * front of the player (facing -Z) so the materials can be inspected / screenshotted.
+   * These are normal edits (saved with the world): use it only in a throw-away world.
+   * @returns {number} number of blocks placed in the wall
+   */
+  debugPlaceGallery() {
+    const p = this.player;
+    const c = this.session.chunks;
+    const cx = Math.floor(p.position.x);
+    const cz = Math.floor(p.position.z);
+    const floorY = 55;
+    const stone = BlockIds.stone;
+    for (let dx = -8; dx <= 8; dx++) for (let dz = -8; dz <= 3; dz++) c.setVoxel(cx + dx, floorY, cz + dz, stone);
+    for (let dx = -8; dx <= 8; dx++) for (let dz = -9; dz <= 3; dz++) for (let y = floorY + 1; y <= floorY + 8; y++) c.setVoxel(cx + dx, y, cz + dz, AIR);
+    const list = BLOCKS.filter((b) => b.placeable && b.tiles);
+    const cols = 12;
+    list.forEach((b, i) => {
+      c.setVoxel(cx - cols / 2 + (i % cols), floorY + 1 + Math.floor(i / cols), cz - 7, b.id);
+    });
+    p.teleport(cx + 0.5, floorY + 1, cz + 0.5);
+    p.prev.x = p.position.x;
+    p.prev.y = p.position.y;
+    p.prev.z = p.position.z;
+    p.yaw = 0;
+    p.pitch = -0.08;
+    this.controller.resetFall();
+    return list.length;
   }
 
   pause() {
@@ -437,8 +489,10 @@ export class Game {
     });
     bus.on('input:pointerlock-error', lockLost);
 
-    bus.on('block:broken', () => this.audio.playBreak());
-    bus.on('block:placed', () => this.audio.playPlace());
+    bus.on('block:broken', ({ id }) => this.audio.playBreak(BLOCKS[id]?.sound));
+    bus.on('block:placed', ({ id }) => this.audio.playPlace(BLOCKS[id]?.sound));
+    bus.on('player:step', ({ id }) => this.audio.playStep(BLOCKS[id]?.sound));
+    bus.on('input:blocks', () => this.openBlockPalette());
     bus.on('block:denied', ({ reason }) => {
       if (reason === 'unbreakable') this.ui.notifications.show("That block can't be broken.", { type: 'warn', duration: 1400 });
     });
@@ -484,6 +538,7 @@ export class Game {
   _update(dt) {
     if (!this.state.is(GameStates.PLAYING)) return;
     this.controller.update(dt);
+    this.footsteps.update(this.player);
     this.interaction.updateActions(dt);
     this.session.daynight.update(dt);
     this._autosaveTimer += dt;

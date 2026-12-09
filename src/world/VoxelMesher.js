@@ -7,6 +7,13 @@ import {
   CULL_SAME,
   BLOCKS,
   GROUP_LIQUID,
+  TILE_NAMES,
+  TILE_TOP,
+  TILE_BOTTOM,
+  TILE_SIDE,
+  VAR_TOP,
+  VAR_BOTTOM,
+  VAR_SIDE,
   tileUV,
 } from './Voxel.js';
 
@@ -64,6 +71,24 @@ const AO_OFFSETS = FACES.map((face) => {
     return [s1, s2, co];
   });
 });
+
+/** UV rectangle of every atlas slot, computed once. */
+const UV_TABLE = TILE_NAMES.map((_, i) => tileUV(i));
+
+/** 1 for blocks that have artwork (everything except air). */
+const HAS_TILES = new Uint8Array(256);
+for (const b of BLOCKS) HAS_TILES[b.id] = b.tiles ? 1 : 0;
+
+/**
+ * Deterministic per-face hash of world coordinates. It picks which look-alike
+ * tile variant a face uses, so a field of stone is not one repeating stamp, and
+ * the choice never changes when a chunk is re-meshed or reloaded.
+ */
+export function variantHash(x, y, z, face) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1597334677) ^ Math.imul(face + 1, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
 
 function createBuffers() {
   return { positions: [], normals: [], uvs: [], colors: [], indices: [], vertexCount: 0 };
@@ -127,6 +152,8 @@ export function buildChunkMesh(chunk, getNeighborChunk) {
   const liquidBuf = createBuffers();
   const voxels = chunk.voxels;
   const top = Math.min(SY - 1, chunk.topY);
+  const worldX = chunk.cx * SX;
+  const worldZ = chunk.cz * SZ;
 
   let minY = SY;
   let maxY = 0;
@@ -139,8 +166,7 @@ export function buildChunkMesh(chunk, getNeighborChunk) {
         if (id === AIR) continue;
         const isLiquid = GROUP[id] === GROUP_LIQUID;
         const buf = isLiquid ? liquidBuf : solidBuf;
-        const tiles = BLOCKS[id].tiles;
-        if (!tiles) continue;
+        if (!HAS_TILES[id]) continue;
 
         for (let f = 0; f < 6; f++) {
           const face = FACES[f];
@@ -170,8 +196,20 @@ export function buildChunkMesh(chunk, getNeighborChunk) {
             ao3 = ao[3];
           }
 
-          const tile = face.kind === 'top' ? tiles.top : face.kind === 'bottom' ? tiles.bottom : tiles.side;
-          const [u0, v0, u1, v1] = tileUV(tile);
+          let tile;
+          let count;
+          if (face.kind === 'top') {
+            tile = TILE_TOP[id];
+            count = VAR_TOP[id];
+          } else if (face.kind === 'bottom') {
+            tile = TILE_BOTTOM[id];
+            count = VAR_BOTTOM[id];
+          } else {
+            tile = TILE_SIDE[id];
+            count = VAR_SIDE[id];
+          }
+          if (count > 1) tile += variantHash(worldX + x, y, worldZ + z, f) % count;
+          const [u0, v0, u1, v1] = UV_TABLE[tile];
           const base = buf.vertexCount;
           for (let k = 0; k < 4; k++) {
             const c = face.corners[k];

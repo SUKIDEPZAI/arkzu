@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const dist = path.join(root, 'dist');
-const PREFIX = '/pixel-wild/';
+const dist = path.resolve(root, process.env.SITE_DIR ?? 'dist');
+const PREFIX = process.env.SITE_PREFIX ?? '/pixel-wild/';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.ico': 'image/x-icon' };
 
 const requests = [];
@@ -48,9 +48,9 @@ try {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(`http://127.0.0.1:4180${PREFIX}?debug&nolock`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__PW__?.state?.current === 'menu', { timeout: 60000 });
-  check('menu reached under /pixel-wild/', true);
-  const assetReqs = requests.filter((r) => r.url.includes('/assets/'));
-  check('JS/CSS assets requested from the subpath', assetReqs.length >= 3, `${assetReqs.length} requests`);
+  check('menu reached under the subpath', true);
+  const assetReqs2 = requests.filter((r) => /\.(js|css)$/.test(r.url));
+  check('JS/CSS assets requested from the subpath', assetReqs2.length >= 3, `${assetReqs2.length} requests`);
   check('no 404 responses', requests.every((r) => r.status === 200), requests.filter((r) => r.status !== 200).map((r) => r.url).join(', '));
   await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^\s*play\s*$/i.test(b.textContent))?.click());
   await page.waitForFunction(() => window.__PW__?.state?.current === 'playing', { timeout: 120000 });

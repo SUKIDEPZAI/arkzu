@@ -71,6 +71,9 @@ export class KeyboardControls {
       case 'KeyV':
         bus.emit('input:toggle-view');
         break;
+      case 'KeyB':
+        bus.emit('input:blocks');
+        break;
       case 'F3':
         bus.emit('input:toggle-debug');
         break;

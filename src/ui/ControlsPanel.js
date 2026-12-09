@@ -10,6 +10,7 @@ const KEYBOARD = [
   ['Middle click', 'Pick block into hotbar'],
   ['1 - 9 / Mouse wheel', 'Choose hotbar slot'],
   ['V', 'Switch first / third person'],
+  ['B', 'Block palette (choose blocks for the hotbar)'],
   ['F3', 'Debug information'],
   ['Esc', 'Pause menu'],
 ];
@@ -23,7 +24,7 @@ const TOUCH = [
   ['» button', 'Toggle sprint'],
   ['👁 button', 'Switch first / third person'],
   ['Hotbar (tap)', 'Choose block'],
-  ['II button', 'Pause menu'],
+  ['II button', 'Pause menu (has the Blocks palette)'],
 ];
 
 const table = (title, rows) =>

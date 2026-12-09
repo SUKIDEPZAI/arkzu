@@ -14,6 +14,10 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
+    // PW_FLAT=1 puts every file next to index.html (no assets/ folder). Handy for
+    // uploading the site through the GitHub web UI, which cannot upload folders on phones.
+    assetsDir: process.env.PW_FLAT ? '' : 'assets',
+    outDir: process.env.PW_OUT || 'dist',
     sourcemap: false,
     chunkSizeWarningLimit: 900,
     rollupOptions: {

@@ -3,8 +3,9 @@
 ## Đã chạy thật (2026-12-08)
 | Bộ | Lệnh | Kết quả |
 |---|---|---|
-| Unit (node:test) | `npm test` | 88 / 88 đạt |
+| Unit (node:test) | `npm test` | 114 / 114 đạt |
 | E2E desktop + giả lập điện thoại | `npm run build && npm run test:e2e` | 67 / 67 đạt |
+| Vật liệu / atlas (đồ họa B) | `npm run build && npm run test:e2e:materials` | 10 / 10 đạt |
 | Đường dẫn con (GitHub Pages) | `npm run build && npm run test:e2e:subpath` | 6 / 6 đạt |
 | Build production | `npm run build` | thành công (JS ~91 kB, three ~535 kB, gzip tổng ~160 kB) |
 

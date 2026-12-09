@@ -1,6 +1,9 @@
 import './ui/styles.css';
 import { Game } from './core/Game.js';
 
+window.__PW_STARTED = true;
+document.getElementById('pw-start-notice')?.remove();
+
 const canvas = document.getElementById('game-canvas');
 const uiRoot = document.getElementById('ui-root');
 const params = new URLSearchParams(window.location.search);

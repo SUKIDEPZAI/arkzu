@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { buildControlsPanel } from './ControlsPanel.js';
 
-/** Overlay shown while the game is paused. All five buttons are wired. */
+/** Overlay shown while the game is paused. Every button is wired. */
 export class PauseMenu {
   /** @param {import('./UIManager.js').UIManager} ui */
   constructor(ui) {
@@ -17,6 +17,7 @@ export class PauseMenu {
           'nav',
           { class: 'menu-buttons' },
           h('button', { class: 'btn btn-primary', type: 'button', onClick: () => actions.resume() }, 'Resume'),
+          h('button', { class: 'btn', type: 'button', onClick: () => ui.openBlockPalette() }, 'Blocks'),
           h('button', { class: 'btn', type: 'button', onClick: () => ui.openSettings() }, 'Settings'),
           h('button', { class: 'btn', type: 'button', onClick: () => ui.openDialog('Controls', buildControlsPanel()) }, 'Controls'),
           h('button', { class: 'btn', type: 'button', onClick: () => actions.saveNow() }, 'Save game'),

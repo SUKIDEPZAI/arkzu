@@ -1,136 +1,97 @@
+import { TILE_SPECS } from './data/tiles.js';
+import { BLOCK_DEFS, GROUP_SOLID, GROUP_CUTOUT, GROUP_LIQUID } from './data/blocks.js';
+
 /**
- * Voxel (block) registry. All block behaviour is data: solidity, occlusion,
- * render group, texture tiles. Systems read the flat lookup tables below, so
- * adding a block means adding one entry here (and a tile in TextureAtlas.js).
+ * Voxel (block) registry. All block behaviour is data (see data/blocks.js):
+ * solidity, occlusion, render group, texture tiles, material properties.
+ * Systems read the flat lookup tables below, so adding a block means adding one
+ * entry to data/blocks.js (and its tile(s) to data/tiles.js).
  */
 
-/** Texture tile names, in atlas order (see TextureAtlas.js for drawing). */
-export const TILE_NAMES = Object.freeze([
-  'grass_top',
-  'grass_side',
-  'dirt',
-  'stone',
-  'sand',
-  'water',
-  'log_top',
-  'log_side',
-  'leaves',
-  'planks',
-  'cobblestone',
-  'brick',
-  'bedrock',
-]);
+export { GROUP_SOLID, GROUP_CUTOUT, GROUP_LIQUID };
 
-export const ATLAS_COLS = 4;
-export const ATLAS_ROWS = 4;
+/**
+ * Atlas tile names in atlas order. A tile with N variants occupies N consecutive
+ * slots: `stone`, `stone#1`, `stone#2`.
+ */
+const names = [];
+const firstIndex = new Map();
+const variantCount = new Map();
+for (const spec of TILE_SPECS) {
+  firstIndex.set(spec.name, names.length);
+  variantCount.set(spec.name, spec.variants);
+  for (let v = 0; v < spec.variants; v++) names.push(v === 0 ? spec.name : `${spec.name}#${v}`);
+}
+export const TILE_NAMES = Object.freeze(names);
+
+export const ATLAS_COLS = 16;
+export const ATLAS_ROWS = 8;
 export const TILE_PIXELS = 16;
+if (TILE_NAMES.length > ATLAS_COLS * ATLAS_ROWS) throw new Error(`Too many tiles (${TILE_NAMES.length}) for the atlas`);
 
+/** Atlas slot of a tile's FIRST variant. */
 export const tileIndex = (name) => {
-  const i = TILE_NAMES.indexOf(name);
-  if (i < 0) throw new Error(`Unknown texture tile: ${name}`);
+  const i = firstIndex.get(name);
+  if (i === undefined) throw new Error(`Unknown texture tile: ${name}`);
   return i;
 };
 
-/** Render groups. */
-export const GROUP_SOLID = 0; // opaque, fully occludes neighbours
-export const GROUP_CUTOUT = 1; // alpha-tested (leaves), drawn in the opaque pass
-export const GROUP_LIQUID = 2; // transparent, separate mesh
-
-const DEFS = [
-  { name: 'air', display: 'Air', solid: false, opaque: false, group: GROUP_SOLID, tiles: null },
-  {
-    name: 'grass',
-    display: 'Grass Block',
-    solid: true,
-    opaque: true,
-    group: GROUP_SOLID,
-    tiles: { top: 'grass_top', bottom: 'dirt', side: 'grass_side' },
-  },
-  { name: 'dirt', display: 'Dirt', solid: true, opaque: true, group: GROUP_SOLID, tiles: 'dirt' },
-  { name: 'stone', display: 'Stone', solid: true, opaque: true, group: GROUP_SOLID, tiles: 'stone' },
-  { name: 'sand', display: 'Sand', solid: true, opaque: true, group: GROUP_SOLID, tiles: 'sand' },
-  {
-    name: 'water',
-    display: 'Water',
-    solid: false,
-    opaque: false,
-    group: GROUP_LIQUID,
-    cullSame: true,
-    tiles: 'water',
-    breakable: false,
-    placeable: false,
-  },
-  {
-    name: 'log',
-    display: 'Log',
-    solid: true,
-    opaque: true,
-    group: GROUP_SOLID,
-    tiles: { top: 'log_top', bottom: 'log_top', side: 'log_side' },
-  },
-  {
-    name: 'leaves',
-    display: 'Leaves',
-    solid: true,
-    opaque: false,
-    group: GROUP_CUTOUT,
-    cullSame: true,
-    tiles: 'leaves',
-  },
-  { name: 'planks', display: 'Planks', solid: true, opaque: true, group: GROUP_SOLID, tiles: 'planks' },
-  {
-    name: 'cobblestone',
-    display: 'Cobblestone',
-    solid: true,
-    opaque: true,
-    group: GROUP_SOLID,
-    tiles: 'cobblestone',
-  },
-  { name: 'brick', display: 'Bricks', solid: true, opaque: true, group: GROUP_SOLID, tiles: 'brick' },
-  {
-    name: 'bedrock',
-    display: 'Bedrock',
-    solid: true,
-    opaque: true,
-    group: GROUP_SOLID,
-    tiles: 'bedrock',
-    breakable: false,
-    placeable: false,
-  },
-];
+export const tileVariants = (name) => {
+  const n = variantCount.get(name);
+  if (n === undefined) throw new Error(`Unknown texture tile: ${name}`);
+  return n;
+};
 
 /**
  * @typedef {Object} BlockDef
  * @property {number} id
  * @property {string} name
  * @property {string} display
+ * @property {string} category
  * @property {boolean} solid       blocks movement
  * @property {boolean} opaque      hides faces of neighbours
  * @property {number} group        GROUP_*
  * @property {boolean} cullSame    hides faces against identical neighbours (water, leaves)
  * @property {boolean} breakable
  * @property {boolean} placeable
- * @property {{top:number,bottom:number,side:number}|null} tiles  atlas tile indices
+ * @property {number} hardness     -1 = unbreakable
+ * @property {string} tool
+ * @property {string} sound        sound family
+ * @property {boolean} glow        has an emissive layer
+ * @property {number} light        block light 0..15 (data for Phase I)
+ * @property {number} roughness    0..1 (data for Phase I)
+ * @property {{top:number,bottom:number,side:number}|null} tiles  atlas index of each face's FIRST variant
+ * @property {{top:number,bottom:number,side:number}|null} variants variants available per face
  */
 
 /** @type {BlockDef[]} */
-export const BLOCKS = DEFS.map((d, id) => {
+export const BLOCKS = BLOCK_DEFS.map((d, id) => {
   let tiles = null;
+  let variants = null;
   if (d.tiles) {
     const t = typeof d.tiles === 'string' ? { top: d.tiles, bottom: d.tiles, side: d.tiles } : d.tiles;
     tiles = { top: tileIndex(t.top), bottom: tileIndex(t.bottom), side: tileIndex(t.side) };
+    variants = { top: tileVariants(t.top), bottom: tileVariants(t.bottom), side: tileVariants(t.side) };
   }
   return Object.freeze({
     id,
     name: d.name,
     display: d.display,
+    category: d.category,
     solid: d.solid,
     opaque: d.opaque,
     group: d.group,
     cullSame: d.cullSame ?? false,
     breakable: d.breakable ?? true,
     placeable: d.placeable ?? true,
+    hardness: d.hardness,
+    tool: d.tool,
+    sound: d.sound,
+    glow: d.glow ?? false,
+    light: d.light ?? 0,
+    roughness: d.roughness,
     tiles,
+    variants,
   });
 });
 
@@ -147,11 +108,26 @@ export const SOLID = new Uint8Array(256);
 export const OPAQUE = new Uint8Array(256);
 export const GROUP = new Uint8Array(256);
 export const CULL_SAME = new Uint8Array(256);
+/** Per block and face kind: first atlas slot and number of look-alike variants. */
+export const TILE_TOP = new Uint8Array(256);
+export const TILE_BOTTOM = new Uint8Array(256);
+export const TILE_SIDE = new Uint8Array(256);
+export const VAR_TOP = new Uint8Array(256).fill(1);
+export const VAR_BOTTOM = new Uint8Array(256).fill(1);
+export const VAR_SIDE = new Uint8Array(256).fill(1);
 for (const b of BLOCKS) {
   SOLID[b.id] = b.solid ? 1 : 0;
   OPAQUE[b.id] = b.opaque ? 1 : 0;
   GROUP[b.id] = b.group;
   CULL_SAME[b.id] = b.cullSame ? 1 : 0;
+  if (b.tiles) {
+    TILE_TOP[b.id] = b.tiles.top;
+    TILE_BOTTOM[b.id] = b.tiles.bottom;
+    TILE_SIDE[b.id] = b.tiles.side;
+    VAR_TOP[b.id] = b.variants.top;
+    VAR_BOTTOM[b.id] = b.variants.bottom;
+    VAR_SIDE[b.id] = b.variants.side;
+  }
 }
 
 export const getBlock = (id) => BLOCKS[id] ?? null;

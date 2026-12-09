@@ -1,7 +1,8 @@
 # PIXEL WILD: SURVIVAL 3D
 
 Game sinh tồn thế giới mở dạng voxel (lấy cảm hứng từ PIXARK), chạy ngay trên trình duyệt.
-**Phiên bản 0.1.0 – Giai đoạn 0 + 1 (nền móng / vertical slice).**
+**Phiên bản 0.2.0 – Giai đoạn 0 + 1 (nền móng) + nâng cấp đồ họa Giai đoạn B (block materials & texture atlas).**
+Lộ trình đồ họa: `docs/graphics/` (A phân tích, B vật liệu đã xong; C cây, D địa hình, E trời, F nước, G biome, H hang & môi trường đặc biệt, I ánh sáng & thời tiết, J tối ưu: chưa làm).
 
 Công nghệ: Three.js · Vite · IndexedDB · Web Audio · JavaScript ES modules thuần (không framework UI).
 Mục tiêu: PC Windows và trình duyệt Android.
@@ -24,7 +25,7 @@ npm install
 npm run dev        # http://localhost:5173  (mở được từ điện thoại cùng Wi-Fi: http://<IP-máy>:5173)
 npm run build      # xuất bản vào dist/
 npm run preview    # chạy thử bản build, http://localhost:4173
-npm test           # 88 unit test
+npm test           # 114 unit test
 ```
 
 ## Chạy trên GitHub Pages ("GitHub web")
@@ -54,11 +55,27 @@ Ghi chú:
   Phiên bản các GitHub Action (`checkout@v4`, `setup-node@v4`, `configure-pages@v5`, `upload-pages-artifact@v3`,
   `deploy-pages@v4`) lấy theo hiểu biết, chưa đối chiếu trực tiếp; nếu GitHub báo phiên bản cũ, chỉ cần nâng số v.
 
+### Trang trắng trên GitHub Pages? (đã gặp thật)
+
+Nguyên nhân thường gặp: GitHub Pages đang phục vụ **mã nguồn** (có thư mục `src/`) thay vì bản **đã build**. Trình duyệt không chạy
+được mã nguồn Vite nên chỉ thấy trang trắng. Có 2 cách sửa, chọn một:
+
+**Cách A – Tự động (GitHub Actions):** đảm bảo repo có `.github/workflows/deploy.yml`, rồi **Settings → Pages → Source: GitHub Actions**.
+
+**Cách B – Upload bản đã build (không cần Actions, làm được ngay trên điện thoại):**
+1. `npm run build:flat` (hoặc dùng sẵn gói `arkzu-site.zip`) → tạo thư mục `site/` chỉ gồm 4 file: `index.html`, `index-*.js`, `three-*.js`, `index-*.css`.
+2. Vào repo → **Add file → Upload files**, chọn cả 4 file, upload vào **thư mục gốc** của repo (ghi đè `index.html` cũ), **Commit**.
+   Khi build lại, tên file có mã khác nhau: hãy xóa các file `index-*.js` / `three-*.js` / `index-*.css` cũ.
+3. **Settings → Pages → Source: Deploy from a branch → Branch: main, folder: /(root) → Save.**
+4. Đợi 1–2 phút, mở lại địa chỉ Pages và tải lại trang cứng (xóa cache).
+
+Nếu trang vẫn không chạy, game sẽ hiện thông báo "PIXEL WILD chưa khởi động được" thay vì trang trắng.
+
 ## Điều khiển
 
 **PC:** `W A S D` / phím mũi tên di chuyển · `Shift` chạy · `Space` nhảy / bơi lên · chuột xoay camera (click để khóa chuột) ·
 chuột trái (giữ) phá · chuột phải (giữ) đặt · chuột giữa chọn khối đang nhắm · `1–9` hoặc lăn chuột chọn ô ·
-`V` đổi góc nhìn · `F3` thông tin debug · `Esc` menu tạm dừng. Toàn màn hình: **Settings → Toggle fullscreen**.
+`V` đổi góc nhìn · `B` bảng chọn block (62 block, gán vào ô hotbar đang chọn) · `F3` thông tin debug · `Esc` menu tạm dừng. Toàn màn hình: **Settings → Toggle fullscreen**.
 Bảng đầy đủ có trong game: **Menu → Controls**.
 
 **Android / cảm ứng:** cần gạt ảo bên trái để di chuyển, kéo ngón ở vùng bên phải để xoay camera,
@@ -69,9 +86,11 @@ Android mặc định đồ họa Thấp và bật tự nhảy.
 
 | Loại | Lệnh | Kết quả đã chạy |
 |---|---|---|
-| Unit test | `npm test` | 88 / 88 đạt |
+| Unit test | `npm test` | 114 / 114 đạt |
 | E2E (Chrome headless, WebGL phần mềm) | `npm run build && npm run test:e2e` | 67 / 67 đạt |
 | Đường dẫn con kiểu GitHub Pages | `npm run build && npm run test:e2e:subpath` | 6 / 6 đạt |
+| Vật liệu / atlas (ảnh chụp thật từ game) | `npm run build && npm run test:e2e:materials` | 10 / 10 đạt |
+| Bản build phẳng `site/` dưới `/arkzu/` | `npm run build:flat && npm run test:e2e:flat` | 6 / 6 đạt |
 
 **Giới hạn trung thực:** E2E chạy bằng Chrome headless với bộ vẽ phần mềm (SwiftShader) và *giả lập* cảm ứng của Chrome.
 **Chưa thử trên thiết bị Android thật** và chưa đo hiệu năng trên GPU thật. Xem `docs/TESTING.md`.

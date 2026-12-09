@@ -1,173 +1,154 @@
 import * as THREE from 'three';
+import { TILE_SPECS } from './data/tiles.js';
 import { TILE_NAMES, TILE_PIXELS, ATLAS_COLS, ATLAS_ROWS } from './Voxel.js';
-import { mulberry32, hashString } from './SeedGenerator.js';
+import { paintTile } from './TilePainter.js';
 
 /**
- * Procedural pixel-art texture atlas. All block textures are generated from
- * code (no external image assets), so the game has zero asset-loading
- * dependencies and every tile stays crisp and consistent.
+ * Procedural pixel-art texture atlas. Every tile is generated from code
+ * (no image files), so the game has zero asset-loading dependencies, nothing
+ * licensed, and every tile is identical on every device.
+ *
+ * Two layers share one layout:
+ *   colour    the albedo (alpha 0 = cut-out hole, used by leaves)
+ *   emissive  extra light added after lighting (crystals, magma, energy...)
  */
 
-const clamp255 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
-
-/** Draws one tile into an RGBA buffer of size TILE_PIXELS^2. */
-function drawTile(name) {
-  const S = TILE_PIXELS;
-  const data = new Uint8ClampedArray(S * S * 4);
-  const rng = mulberry32(hashString(`tile:${name}`));
-  const set = (x, y, r, g, b, a = 255) => {
-    if (x < 0 || y < 0 || x >= S || y >= S) return;
-    const i = (y * S + x) * 4;
-    data[i] = clamp255(r);
-    data[i + 1] = clamp255(g);
-    data[i + 2] = clamp255(b);
-    data[i + 3] = a;
-  };
-  const fillNoise = (base, variance, fn) => {
-    for (let y = 0; y < S; y++) {
-      for (let x = 0; x < S; x++) {
-        const n = (rng() - 0.5) * 2 * variance;
-        const c = fn ? fn(x, y, n) : [base[0] + n, base[1] + n, base[2] + n];
-        set(x, y, c[0], c[1], c[2], c[3] ?? 255);
-      }
-    }
-  };
-
-  switch (name) {
-    case 'grass_top':
-      fillNoise([92, 158, 58], 16, (x, y, n) => [88 + n * 0.8, 156 + n, 56 + n * 0.6]);
-      break;
-    case 'grass_side': {
-      fillNoise([121, 85, 52], 14);
-      for (let x = 0; x < S; x++) {
-        const depth = 3 + Math.floor(rng() * 3); // ragged grass fringe
-        for (let y = 0; y < depth; y++) {
-          const n = (rng() - 0.5) * 24;
-          set(x, y, 88 + n * 0.8, 156 + n, 56 + n * 0.6);
-        }
-      }
-      break;
-    }
-    case 'dirt':
-      fillNoise([121, 85, 52], 16);
-      for (let k = 0; k < 10; k++) set(Math.floor(rng() * S), Math.floor(rng() * S), 96, 66, 40);
-      break;
-    case 'stone':
-      fillNoise([128, 128, 132], 14);
-      for (let k = 0; k < 16; k++) {
-        const x = Math.floor(rng() * S);
-        const y = Math.floor(rng() * S);
-        set(x, y, 98, 98, 104);
-        set(x + 1, y, 104, 104, 110);
-      }
-      break;
-    case 'sand':
-      fillNoise([226, 208, 150], 10, (x, y, n) => [226 + n, 208 + n, 150 + n * 1.2]);
-      break;
-    case 'water':
-      fillNoise([48, 98, 190], 8, (x, y, n) => {
-        const wave = Math.sin((x + y * 0.6) * 0.9) * 8;
-        return [44 + n + wave * 0.4, 100 + n + wave, 196 + n + wave];
-      });
-      break;
-    case 'log_side':
-      fillNoise([104, 76, 44], 8, (x, y, n) => {
-        const stripe = x % 4 === 0 ? -22 : x % 4 === 2 ? 8 : 0;
-        return [104 + n + stripe, 76 + n + stripe, 44 + n * 0.6 + stripe * 0.6];
-      });
-      break;
-    case 'log_top':
-      fillNoise([170, 130, 78], 6, (x, y, n) => {
-        const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-        const ring = Math.floor(d) % 3 === 0 ? -20 : 0;
-        const bark = d > 6.4 ? -55 : 0;
-        return [170 + n + ring + bark, 130 + n + ring + bark, 78 + n * 0.6 + ring * 0.5 + bark * 0.4];
-      });
-      break;
-    case 'leaves':
-      for (let y = 0; y < S; y++) {
-        for (let x = 0; x < S; x++) {
-          const n = (rng() - 0.5) * 30;
-          const hole = rng() < 0.18;
-          set(x, y, 52 + n * 0.5, 124 + n, 44 + n * 0.4, hole ? 0 : 255);
-        }
-      }
-      break;
-    case 'planks':
-      fillNoise([176, 134, 76], 8, (x, y, n) => {
-        const seam = y % 4 === 3 ? -34 : 0;
-        const knot = (x * 7 + y * 3) % 23 === 0 ? -18 : 0;
-        return [176 + n + seam + knot, 134 + n + seam + knot, 76 + n * 0.6 + seam * 0.6];
-      });
-      break;
-    case 'cobblestone':
-      fillNoise([120, 120, 124], 12, (x, y, n) => {
-        // Irregular stone cells separated by dark mortar lines.
-        const cx = Math.floor((x + (Math.floor(y / 5) % 2) * 3) / 5);
-        const edge = (x + (Math.floor(y / 5) % 2) * 3) % 5 === 0 || y % 5 === 0;
-        const shade = ((cx * 31 + Math.floor(y / 5) * 17) % 5) * 5 - 10;
-        const v = edge ? 70 : 128 + shade;
-        return [v + n, v + n, v + 4 + n];
-      });
-      break;
-    case 'brick':
-      fillNoise([160, 70, 52], 10, (x, y, n) => {
-        const row = Math.floor(y / 4);
-        const offset = (row % 2) * 4;
-        const mortar = y % 4 === 0 || (x + offset) % 8 === 0;
-        return mortar ? [196 + n * 0.4, 190 + n * 0.4, 176 + n * 0.4] : [160 + n, 68 + n * 0.6, 50 + n * 0.5];
-      });
-      break;
-    case 'bedrock':
-      fillNoise([58, 58, 62], 26);
-      for (let k = 0; k < 18; k++) set(Math.floor(rng() * S), Math.floor(rng() * S), 26, 26, 30);
-      break;
-    default:
-      fillNoise([255, 0, 255], 0); // loud "missing texture" magenta
-  }
-  return data;
-}
+/**
+ * Number of mip levels kept. A tile is 16 px, so down to level 3 (2 px per tile)
+ * every mip texel still lies inside ONE tile and colours never bleed between
+ * neighbouring tiles. Level 4 would be 1 px per tile; we stop before that.
+ */
+export const MIP_LEVELS = 4;
 
 /**
- * Builds the whole atlas as raw RGBA pixels. Pure (no DOM), so it is testable
- * in Node.
- * @returns {{width:number,height:number,data:Uint8ClampedArray}}
+ * Builds the whole atlas as raw RGBA pixels. Pure (no DOM), so it is testable in Node.
+ * @returns {{width:number,height:number,data:Uint8ClampedArray,emissive:Uint8ClampedArray}}
  */
 export function generateAtlasPixels() {
   const width = ATLAS_COLS * TILE_PIXELS;
   const height = ATLAS_ROWS * TILE_PIXELS;
   const data = new Uint8ClampedArray(width * height * 4);
-  TILE_NAMES.forEach((name, index) => {
-    const tile = drawTile(name);
-    const col = index % ATLAS_COLS;
-    const row = Math.floor(index / ATLAS_COLS);
-    for (let y = 0; y < TILE_PIXELS; y++) {
-      const srcStart = y * TILE_PIXELS * 4;
-      const dst = ((row * TILE_PIXELS + y) * width + col * TILE_PIXELS) * 4;
-      data.set(tile.subarray(srcStart, srcStart + TILE_PIXELS * 4), dst);
+  const emissive = new Uint8ClampedArray(width * height * 4);
+  let index = 0;
+  for (const spec of TILE_SPECS) {
+    for (let variant = 0; variant < spec.variants; variant++, index++) {
+      const tile = paintTile(spec, variant);
+      const col = index % ATLAS_COLS;
+      const row = Math.floor(index / ATLAS_COLS);
+      for (let y = 0; y < TILE_PIXELS; y++) {
+        const src = y * TILE_PIXELS * 4;
+        const dst = ((row * TILE_PIXELS + y) * width + col * TILE_PIXELS) * 4;
+        data.set(tile.data.subarray(src, src + TILE_PIXELS * 4), dst);
+        emissive.set(tile.emissive.subarray(src, src + TILE_PIXELS * 4), dst);
+      }
     }
-  });
-  return { width, height, data };
+  }
+  if (index !== TILE_NAMES.length) throw new Error('Atlas layout out of sync with TILE_NAMES');
+  return { width, height, data, emissive };
 }
 
 /**
- * Browser only: uploads the atlas as a Three.js texture and also returns the
- * source canvas so the HUD can draw block icons from the same artwork.
+ * 2x2 box-filter mip chain (level 0 first). Colour is alpha-weighted so cut-out
+ * holes do not darken the edges of leaves in the distance.
+ * @param {Uint8ClampedArray} data RGBA
+ * @param {number} levels
+ */
+export function buildMipChain(data, width, height, levels = MIP_LEVELS) {
+  const chain = [{ data, width, height }];
+  for (let l = 1; l < levels; l++) {
+    const prev = chain[l - 1];
+    const w = Math.max(1, prev.width >> 1);
+    const h = Math.max(1, prev.height >> 1);
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let a = 0;
+        for (let dy = 0; dy < 2; dy++) {
+          for (let dx = 0; dx < 2; dx++) {
+            const i = ((y * 2 + dy) * prev.width + (x * 2 + dx)) * 4;
+            const al = prev.data[i + 3];
+            r += prev.data[i] * al;
+            g += prev.data[i + 1] * al;
+            b += prev.data[i + 2] * al;
+            a += al;
+          }
+        }
+        const o = (y * w + x) * 4;
+        if (a > 0) {
+          out[o] = r / a;
+          out[o + 1] = g / a;
+          out[o + 2] = b / a;
+        }
+        out[o + 3] = a / 4;
+      }
+    }
+    chain.push({ data: out, width: w, height: h });
+  }
+  return chain;
+}
+
+/** Plain 2x2 average (for the emissive layer, which has no meaningful alpha). */
+export function buildMipChainOpaque(data, width, height, levels = MIP_LEVELS) {
+  const chain = [{ data, width, height }];
+  for (let l = 1; l < levels; l++) {
+    const prev = chain[l - 1];
+    const w = Math.max(1, prev.width >> 1);
+    const h = Math.max(1, prev.height >> 1);
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        for (let c = 0; c < 4; c++) {
+          let sum = 0;
+          for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) sum += prev.data[((y * 2 + dy) * prev.width + (x * 2 + dx)) * 4 + c];
+          out[(y * w + x) * 4 + c] = sum / 4;
+        }
+      }
+    }
+    chain.push({ data: out, width: w, height: h });
+  }
+  return chain;
+}
+
+/** WebGL's first uploaded row is V=0 (bottom), so rows are flipped for upload. */
+function flipRows(level) {
+  const { data, width, height } = level;
+  const out = new Uint8Array(data.length);
+  const stride = width * 4;
+  for (let y = 0; y < height; y++) out.set(data.subarray((height - 1 - y) * stride, (height - y) * stride), y * stride);
+  return { data: out, width, height };
+}
+
+function makeTexture(chain, srgb) {
+  const levels = chain.map(flipRows);
+  const texture = new THREE.DataTexture(levels[0].data, levels[0].width, levels[0].height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  texture.mipmaps = levels;
+  texture.generateMipmaps = false;
+  texture.flipY = false;
+  texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  texture.magFilter = THREE.NearestFilter; // crisp pixel art up close
+  texture.minFilter = THREE.NearestMipmapLinearFilter; // smooth, flicker-free in the distance
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.anisotropy = 1;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Browser only: uploads the atlas as Three.js textures and returns the source
+ * canvas so the HUD can draw block icons from the very same artwork.
  */
 export function createAtlasTexture() {
-  const { width, height, data } = generateAtlasPixels();
+  const { width, height, data, emissive } = generateAtlasPixels();
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  ctx.putImageData(new ImageData(data, width, height), 0, 0);
+  canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = 1;
-  texture.needsUpdate = true;
-  return { texture, canvas, width, height };
+  const texture = makeTexture(buildMipChain(data, width, height), true);
+  const emissiveTexture = makeTexture(buildMipChainOpaque(emissive, width, height), true);
+  return { texture, emissiveTexture, canvas, width, height };
 }

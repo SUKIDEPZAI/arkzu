@@ -68,15 +68,16 @@ test('Voxel: tile UVs stay inside the unit square and are distinct', () => {
   assert.equal(seen.size, TILE_NAMES.length);
 });
 
-test('TextureAtlas: generates an opaque-or-cutout pixel atlas with every tile painted', () => {
-  const { width, height, data } = generateAtlasPixels();
-  assert.equal(width, 64);
-  assert.equal(height, 64);
+test('TextureAtlas: generates an atlas where every tile is painted', () => {
+  const { width, height, data, emissive } = generateAtlasPixels();
+  assert.equal(width, 256);
+  assert.equal(height, 128);
   assert.equal(data.length, width * height * 4);
+  assert.equal(emissive.length, data.length);
   // Each defined tile must contain visible pixels.
   for (let i = 0; i < TILE_NAMES.length; i++) {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
+    const col = i % 16;
+    const row = Math.floor(i / 16);
     let visible = 0;
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 16; x++) {

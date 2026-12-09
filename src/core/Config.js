@@ -5,7 +5,7 @@
  */
 
 export const GAME_NAME = 'PIXEL WILD: SURVIVAL 3D';
-export const GAME_VERSION = '0.1.0';
+export const GAME_VERSION = '0.2.0';
 
 /** Voxel world dimensions (blocks). Y is up. */
 export const CHUNK_SIZE_X = 16;
@@ -49,6 +49,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     renderDistance: 3,
     shadows: false,
     pixelRatioCap: 1,
+    anisotropy: 1,
     chunkBudgetMs: 4,
     maxChunkGenPerFrame: 1,
     maxChunkMeshPerFrame: 1,
@@ -57,6 +58,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     renderDistance: 5,
     shadows: false,
     pixelRatioCap: 1.5,
+    anisotropy: 4,
     chunkBudgetMs: 6,
     maxChunkGenPerFrame: 2,
     maxChunkMeshPerFrame: 2,
@@ -65,6 +67,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     renderDistance: 8,
     shadows: true,
     pixelRatioCap: 2,
+    anisotropy: 8,
     chunkBudgetMs: 8,
     maxChunkGenPerFrame: 3,
     maxChunkMeshPerFrame: 3,

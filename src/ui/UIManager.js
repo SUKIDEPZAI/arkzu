@@ -4,6 +4,7 @@ import { MainMenu } from './MainMenu.js';
 import { PauseMenu } from './PauseMenu.js';
 import { SettingsPanel } from './SettingsPanel.js';
 import { Notifications } from './Notifications.js';
+import { BlockPalette } from './BlockPalette.js';
 
 const TIPS = [
   'Hold left click (or the ⛏ button) to break blocks.',
@@ -11,6 +12,7 @@ const TIPS = [
   'Sprinting drains stamina - it recovers when you stop.',
   'Water slows you down; hold Jump to swim up.',
   'Middle click a block to copy it into your hotbar.',
+  'Press B to open the block palette and pick any block for your hotbar.',
 ];
 
 /**
@@ -35,6 +37,7 @@ export class UIManager {
     this.menu = new MainMenu(this);
     this.pause = new PauseMenu(this);
     this.settingsPanel = new SettingsPanel(actions);
+    this.blockPalette = new BlockPalette(assets.atlasCanvas);
 
     this.loadingTitle = h('h2', { class: 'screen-title' });
     this.loadingFill = h('div', { class: 'bar-fill' });
@@ -133,6 +136,10 @@ export class UIManager {
   closeDialog() {
     this.dialogEl.classList.add('hidden');
     clear(this.dialogBody);
+  }
+
+  openBlockPalette() {
+    this.openDialog('Blocks', this.blockPalette.build(this.actions));
   }
 
   openSettings() {

@@ -43,7 +43,7 @@ export class MainMenu {
           h('button', { class: 'btn btn-quiet', type: 'button', onClick: () => actions.exitApp() }, 'Exit'),
         ),
         this.storageNote,
-        h('p', { class: 'menu-version', text: `${GAME_NAME} · v${GAME_VERSION} · Foundation build` }),
+        h('p', { class: 'menu-version', text: `${GAME_NAME} · v${GAME_VERSION} · Graphics overhaul B` }),
       ),
     );
   }

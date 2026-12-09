@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0 – Nâng cấp đồ họa, Giai đoạn B: block materials & texture atlas (2026-12-09)
+
+### Thêm / đổi
+- Block: 12 → 65 định nghĩa (64 block + air). **ID 0–11 giữ nguyên** (test ghim), block mới nối từ id 12. Save cũ nạp bình thường.
+  Nhóm: Earth (mud, clay, peat, gravel, podzol, snowy / magic / golden grass), Stone (granite, limestone, slate, basalt, mossy, stone bricks),
+  Sand (red / wet sand, sandstone, red sandstone, terracotta), Wood (pine / birch / palm / dead / magic / golden log, bamboo, planks),
+  Leaves (pine, birch, swamp, magic, golden, frozen, dark), Plants (moss, mushroom), Ice (snow, ice, frozen stone, crystal ice),
+  Magic (magic stone, glowing crystal, energy block), Volcanic (obsidian, magma rock, ash, doom rock), Ores (coal, iron, gold, copper).
+- Dữ liệu vật liệu mỗi block: category, hardness, tool, sound, glow, light, roughness, mặt trên / dưới / bên riêng.
+- Atlas 64×64 → 256×128, 105 tile pixel-art vẽ bằng code (`TilePainter.js`, noise tuần hoàn nên không lộ đường nối); nhiều biến thể mỗi tile,
+  chọn theo toạ độ thế giới (ổn định khi tải lại / mesh lại).
+- Mipmap an toàn (4 mức, không chảy màu giữa các tile), lọc dị hướng theo preset (1 / 4 / 8, giới hạn theo GPU).
+- Lớp phát sáng (emissive map): tinh thể, magma, năng lượng… vẫn sáng trong đêm tối.
+- Âm thanh theo vật liệu (14 họ âm) cho phá / đặt khối; tiếng bước chân theo khối dưới chân (`FootstepEmitter`).
+- Bảng chọn block (phím `B` hoặc Pause → Blocks) để gán block vào ô hotbar.
+- Debug (`?debug`): `__PW__.debugPlaceGallery()` dựng bức tường 62 block để kiểm tra / chụp ảnh.
+
+### Test ổn định hơn
+- E2E nhánh điện thoại dùng seed cố định (trước đây seed ngẫu nhiên khiến test thỉnh thoảng lỗi do spawn sát vách đá). Chạy lặp 8 lần: 67/67 mỗi lần.
+
+### Chưa làm trong B (nói rõ)
+- Lava (cần material chất lỏng + sát thương → giai đoạn F/H), kính / băng trong suốt (cần nhóm render thứ 3), normal map (Lambert không dùng),
+  tint theo biome (giai đoạn G), nhận roughness / light vào shader (giai đoạn I), hardness / tool vào đào mỏ (Phase 4 gameplay).
+- Địa hình / cây / nước / trời chưa đổi: các block mới chưa xuất hiện tự nhiên trong thế giới (chỉ đặt tay qua bảng chọn) cho tới Giai đoạn C–G.
+
 ## 0.1.0 – Giai đoạn 0 + 1 (2026-12-08)
 
 ### Thêm mới
@@ -21,6 +46,11 @@
 ### GitHub Pages
 - `.github/workflows/deploy.yml` (test → build → deploy), `.gitignore`.
 - `tests/e2e/subpath.mjs`: kiểm tra bản build chạy dưới `/pixel-wild/`.
+
+### Sửa sau phản hồi từ GitHub Pages thật
+- Trang trắng tại `…github.io/arkzu/`: Pages đang phục vụ mã nguồn chưa build. Đã tái hiện trong test (phục vụ mã nguồn dưới `/arkzu/` → không vào được menu).
+- Thêm `npm run build:flat` (thư mục `site/`, 4 file ở cấp ngoài cùng, upload được qua web GitHub trên điện thoại) và `test:e2e:flat`.
+- Nếu script game không khởi động, hiện thông báo hướng dẫn thay vì trang trắng.
 
 ### Lỗi đã sửa trong quá trình làm
 - Chunk ở rìa không bao giờ được mesh (thiếu hàng xóm chéo) → màn hình loading có thể treo. Đã sửa `_genOffsets` + test.

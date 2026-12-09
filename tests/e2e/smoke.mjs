@@ -390,7 +390,8 @@ try {
   const mob = await phone.evaluate(() => ({ mobile: window.__PW__.mobile, touch: window.__PW__.useTouch, preset: window.__PW__.settings.preset, auto: window.__PW__.settings.autoJump }));
   check('touch device detected: low preset + auto-jump + touch controls', mob.mobile && mob.touch && mob.preset === 'low' && mob.auto, JSON.stringify(mob));
   await shot(phone, '07-phone-menu');
-  await clickText(phone, 'Play');
+  // Fixed seed (not the random quick-play world) so the touch checks always start on the same terrain.
+  await phone.evaluate(() => window.__PW__.startWorld({ name: 'Phone Test', seed: 12345 }));
   await waitState(phone, 'playing');
   await sleep(1000);
   const touchVisible = await phone.evaluate(() => !document.querySelector('.touch-controls').classList.contains('hidden'));
@@ -432,7 +433,10 @@ try {
   check('dragging the right side turns the camera', Math.abs(yaw1 - yaw0) > 0.1, `dyaw ${(yaw1 - yaw0).toFixed(2)}`);
 
   // Touch break / place buttons
-  check('touch: found a block ahead to aim at', await aimAtSideBlock(phone));
+  // The world seed is random per run: make sure we are not standing against a ledge before aiming.
+  await faceOpenGround(phone);
+  const aimedOk = await aimAtSideBlock(phone);
+  check('touch: found a block ahead to aim at', aimedOk, aimedOk ? '' : JSON.stringify((await state(phone))));
   await sleep(700);
   const ts = await state(phone);
   const tt = ts.target;
