@@ -120,4 +120,9 @@ export const TILE_SPECS = Object.freeze([
   t('iron_ore', 1, 'ore', { base: STONE, ore: { dark: 0x9a6a50, mid: 0xc98f6c, light: 0xe8b895 }, blobs: 5 }),
   t('gold_ore', 1, 'ore', { base: STONE, ore: { dark: 0xc89a14, mid: 0xf0c828, light: 0xfff07a }, blobs: 5 }),
   t('copper_ore', 1, 'ore', { base: STONE, ore: { dark: 0x3f8f6a, mid: 0xd0762c, light: 0xf0a460 }, blobs: 5 }),
+
+  // --- vegetation additions (graphics phase C) ---------------------------------
+  t('palm_leaves', 1, 'leaves', { ramp: [0x3f8a2a, 0x52a336, 0x68bb43, 0x82d457, 0xa2e873], hole: 0.34 }),
+  t('cactus_side', 1, 'cactus', { ramp: [0x2f7a3a, 0x3a9146, 0x48a854, 0x5bc065], spine: 0xf2ecc4 }),
+  t('cactus_top', 1, 'rings', { wood: [0x5bc065, 0x6fd079, 0x84e08d, 0x9cf0a2], bark: [0x2f7a3a, 0x3a9146, 0x48a854] }),
 ]);

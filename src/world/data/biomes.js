@@ -30,6 +30,7 @@ export const BIOMES = Object.freeze({
       high: 'stone',
     }),
     vegetation: Object.freeze({
+      profile: 'grassland', // Phase C: see data/vegetation.js
       treeDensity: 0.016, // chance per grass column
       treeMinHeight: 4,
       treeMaxHeight: 6,

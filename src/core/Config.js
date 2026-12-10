@@ -5,7 +5,7 @@
  */
 
 export const GAME_NAME = 'PIXEL WILD: SURVIVAL 3D';
-export const GAME_VERSION = '0.2.0';
+export const GAME_VERSION = '0.3.0';
 
 /** Voxel world dimensions (blocks). Y is up. */
 export const CHUNK_SIZE_X = 16;
@@ -53,6 +53,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     chunkBudgetMs: 4,
     maxChunkGenPerFrame: 1,
     maxChunkMeshPerFrame: 1,
+    vegetation: { radius: 2, density: 0.5, wind: false, maxInstances: 5000 },
   },
   medium: {
     renderDistance: 5,
@@ -62,6 +63,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     chunkBudgetMs: 6,
     maxChunkGenPerFrame: 2,
     maxChunkMeshPerFrame: 2,
+    vegetation: { radius: 3, density: 0.85, wind: true, maxInstances: 12000 },
   },
   high: {
     renderDistance: 8,
@@ -71,6 +73,7 @@ export const GRAPHICS_PRESETS = Object.freeze({
     chunkBudgetMs: 8,
     maxChunkGenPerFrame: 3,
     maxChunkMeshPerFrame: 3,
+    vegetation: { radius: 5, density: 1, wind: true, maxInstances: 24000 },
   },
 });
 
@@ -89,7 +92,10 @@ export const START_TIME_OF_DAY = 0.3; // 0..1, 0.25 = sunrise, 0.5 = noon
 export const DB_NAME = 'pixel-wild';
 export const DB_VERSION = 1;
 export const SETTINGS_VERSION = 1;
-export const WORLD_SAVE_VERSION = 1;
+export const WORLD_SAVE_VERSION = 2;
+/** Terrain generator versions. A world keeps the generator it was created with, so edits stay valid. */
+export const GEN_VERSION_LEGACY = 1; // single-style trees (Phase 1)
+export const GEN_VERSION_CURRENT = 2; // Phase C: 26 tree variants + ground decor
 export const AUTOSAVE_INTERVAL_SECONDS = 30;
 
 /** Default seed used when a player has not typed one. */

@@ -1,7 +1,7 @@
 # PIXEL WILD: SURVIVAL 3D
 
 Game sinh tồn thế giới mở dạng voxel (lấy cảm hứng từ PIXARK), chạy ngay trên trình duyệt.
-**Phiên bản 0.2.0 – Giai đoạn 0 + 1 (nền móng) + nâng cấp đồ họa Giai đoạn B (block materials & texture atlas).**
+**Phiên bản 0.3.0 – Giai đoạn 0 + 1 (nền móng) + nâng cấp đồ họa Giai đoạn B (vật liệu) và C (cây, thực vật, nhân vật, HUD).**
 Lộ trình đồ họa: `docs/graphics/` (A phân tích, B vật liệu đã xong; C cây, D địa hình, E trời, F nước, G biome, H hang & môi trường đặc biệt, I ánh sáng & thời tiết, J tối ưu: chưa làm).
 
 Công nghệ: Three.js · Vite · IndexedDB · Web Audio · JavaScript ES modules thuần (không framework UI).
@@ -25,7 +25,7 @@ npm install
 npm run dev        # http://localhost:5173  (mở được từ điện thoại cùng Wi-Fi: http://<IP-máy>:5173)
 npm run build      # xuất bản vào dist/
 npm run preview    # chạy thử bản build, http://localhost:4173
-npm test           # 114 unit test
+npm test           # 133 unit test
 ```
 
 ## Chạy trên GitHub Pages ("GitHub web")
@@ -86,11 +86,13 @@ Android mặc định đồ họa Thấp và bật tự nhảy.
 
 | Loại | Lệnh | Kết quả đã chạy |
 |---|---|---|
-| Unit test | `npm test` | 114 / 114 đạt |
+| Unit test | `npm test` | 133 / 133 đạt |
 | E2E (Chrome headless, WebGL phần mềm) | `npm run build && npm run test:e2e` | 67 / 67 đạt |
 | Đường dẫn con kiểu GitHub Pages | `npm run build && npm run test:e2e:subpath` | 6 / 6 đạt |
 | Vật liệu / atlas (ảnh chụp thật từ game) | `npm run build && npm run test:e2e:materials` | 10 / 10 đạt |
 | Bản build phẳng `site/` dưới `/arkzu/` | `npm run build:flat && npm run test:e2e:flat` | 6 / 6 đạt |
+| Cây / thực vật (ảnh chụp thật) | `npm run build && npm run test:e2e:vegetation` | 12 / 12 đạt |
+| Nhân vật + HUD (ảnh chụp thật) | `npm run build && npm run test:e2e:playerhud` | 4 / 4 đạt |
 
 **Giới hạn trung thực:** E2E chạy bằng Chrome headless với bộ vẽ phần mềm (SwiftShader) và *giả lập* cảm ứng của Chrome.
 **Chưa thử trên thiết bị Android thật** và chưa đo hiệu năng trên GPU thật. Xem `docs/TESTING.md`.

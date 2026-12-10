@@ -431,6 +431,21 @@ export const PAINTERS = {
     });
   },
 
+  /** Cactus: vertical ridges with pale spines. */
+  cactus(P, c) {
+    const ramp = ramps(c.ramp);
+    P.each((x, y) => {
+      const ridge = x % 4;
+      const t = ridge === 0 ? 0.05 : ridge === 1 ? 0.45 : ridge === 2 ? 0.95 : 0.6;
+      P.px(x, y, P.ramp(ramp, t + (P.rng() - 0.5) * 0.12));
+    });
+    const spine = rgb(c.spine);
+    for (let k = 0; k < 9; k++) {
+      const x = Math.floor(P.rng() * 4) * 4 + 2;
+      P.px(x, Math.floor(P.rng() * TILE), spine);
+    }
+  },
+
   moss(P, c) {
     const ramp = ramps(c.ramp);
     P.each((x, y) => P.px(x, y, P.ramp(ramp, P.field(x, y, 2.6))));

@@ -1,0 +1,340 @@
+{
+  "results": [
+    {
+      "name": "menu shows Play/New World/Load World/Settings/Controls/Exit",
+      "ok": true,
+      "detail": "Play | New World | Load World | Settings | Controls | Exit"
+    },
+    {
+      "name": "Continue is hidden on a fresh profile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "IndexedDB backend is in use",
+      "ok": true,
+      "detail": "indexeddb"
+    },
+    {
+      "name": "3D menu backdrop streamed chunks",
+      "ok": true,
+      "detail": "meshed 69"
+    },
+    {
+      "name": "Controls dialog opens with key table",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dialog closes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "High preset applies distance + shadows",
+      "ok": true,
+      "detail": "{\"version\":1,\"preset\":\"high\",\"renderDistance\":8,\"shadows\":true,\"fov\":75,\"mouseSensitivity\":1,\"touchSensitivity\":1,\"invertY\":false,\"masterVolume\":0.7,\"showFps\":true,\"touchControls\":\"auto\",\"autoJump\":false}"
+    },
+    {
+      "name": "Low preset applies distance + no shadows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "FOV slider updates the live camera",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "loading screen appears",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "entered the world (seed 12345)",
+      "ok": true,
+      "detail": "{\"id\":\"wmxh4924lgs2u\",\"name\":\"E2E World\",\"seed\":12345,\"loaded\":69,\"meshed\":37,\"triangles\":58600,\"generatedTotal\":69,\"meshedTotal\":37}"
+    },
+    {
+      "name": "HUD visible, menu hidden",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "player is standing on the ground",
+      "ok": true,
+      "detail": "y=23.00"
+    },
+    {
+      "name": "chunks are streaming",
+      "ok": true,
+      "detail": "meshed 37"
+    },
+    {
+      "name": "hotbar has 9 slots with block icons",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Space jumps (rises > 0.8 block)",
+      "ok": true,
+      "detail": "rise 1.35"
+    },
+    {
+      "name": "found open ground to walk on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "W moves the player forward along the view direction",
+      "ok": true,
+      "detail": "moved 6.59 blocks, fps 34"
+    },
+    {
+      "name": "sprinting drains stamina",
+      "ok": true,
+      "detail": "stamina 77.5"
+    },
+    {
+      "name": "found a block in front of the player to aim at",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "crosshair targets a block ahead",
+      "ok": true,
+      "detail": "{\"x\":-12,\"y\":23,\"z\":-2}"
+    },
+    {
+      "name": "target cell is solid before breaking",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "left click breaks the block (even a very short click)",
+      "ok": true,
+      "detail": "1 -> 0"
+    },
+    {
+      "name": "after breaking, the crosshair still has a block to build against",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the placement cell is empty before placing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "right click places the selected block (even a very short click)",
+      "ok": true,
+      "detail": "voxel 1, selected id 1"
+    },
+    {
+      "name": "placing a block inside the player is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Digit3 selects hotbar slot 3 (stone)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD highlights slot 3",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tapping a hotbar slot selects it (touch/mouse)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V switches to third person and shows the avatar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "V switches back to first person",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F3 shows debug info (XYZ, chunks)",
+      "ok": true,
+      "detail": "XYZ -10.7 23.0 -1.5"
+    },
+    {
+      "name": "Escape pauses and shows the pause menu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "game is frozen while paused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Resume returns to playing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a 12-block fall causes damage",
+      "ok": true,
+      "detail": "health 99"
+    },
+    {
+      "name": "after Save & quit the menu offers Continue with the world name",
+      "ok": true,
+      "detail": "Play | Continue · E2E World | New World | Load World | Settings | Controls | Exit"
+    },
+    {
+      "name": "edits were recorded before saving",
+      "ok": true,
+      "detail": "1 chunk(s) edited"
+    },
+    {
+      "name": "settings survived a reload (low preset, fov 95)",
+      "ok": true,
+      "detail": "{\"p\":\"low\",\"f\":95}"
+    },
+    {
+      "name": "Continue is offered after reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "same world and seed restored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "player position restored",
+      "ok": true,
+      "detail": "dx 0.00"
+    },
+    {
+      "name": "placed block persisted across reload",
+      "ok": true,
+      "detail": "voxel 1"
+    },
+    {
+      "name": "broken block stayed broken across reload",
+      "ok": true,
+      "detail": "voxel 1"
+    },
+    {
+      "name": "edit set restored",
+      "ok": true,
+      "detail": "1 vs 1"
+    },
+    {
+      "name": "Load World lists the saved world",
+      "ok": true,
+      "detail": "E2E World"
+    },
+    {
+      "name": "Delete (with confirmation) removes the world",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Continue disappears once the world is deleted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Play quick-starts a random world",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Exit saves, tries to close and explains",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "touch device detected: low preset + auto-jump + touch controls",
+      "ok": true,
+      "detail": "{\"mobile\":true,\"touch\":true,\"preset\":\"low\",\"auto\":true}"
+    },
+    {
+      "name": "touch controls are visible while playing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "all touch buttons and the hotbar fit on screen",
+      "ok": true,
+      "detail": "{\"x\":234,\"y\":8,\"w\":376,\"h\":48}"
+    },
+    {
+      "name": "touch buttons do not overlap each other or the hotbar",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "virtual joystick moves the player forward",
+      "ok": true,
+      "detail": "moved 5.87"
+    },
+    {
+      "name": "player stops when the thumb is released",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dragging the right side turns the camera",
+      "ok": true,
+      "detail": "dyaw -0.58"
+    },
+    {
+      "name": "touch: found a block ahead to aim at",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "touch: crosshair has a target",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tapping the pickaxe button breaks the block",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tapping the place button places a block",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "jump button jumps",
+      "ok": true,
+      "detail": "rise 1.33, software-rendered fps 43"
+    },
+    {
+      "name": "view button switches to third person",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pause button pauses; touch controls hide",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resume restores touch controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors or console.error output",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "problems": []
+}

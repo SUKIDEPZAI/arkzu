@@ -10,6 +10,8 @@ import {
   SETTINGS_VERSION,
   START_TIME_OF_DAY,
   WORLD_SAVE_VERSION,
+  GEN_VERSION_LEGACY,
+  GEN_VERSION_CURRENT,
 } from '../core/Config.js';
 import { CHUNK_VOLUME } from '../world/Chunk.js';
 import { BLOCKS, BlockIds } from '../world/Voxel.js';
@@ -119,9 +121,15 @@ export function migrateWorld(raw) {
   if (isNum(raw.version) && raw.version > WORLD_SAVE_VERSION) {
     errors.push(`saved by a newer game version (${raw.version} > ${WORLD_SAVE_VERSION})`);
   }
+  if (isNum(raw.genVersion) && raw.genVersion > GEN_VERSION_CURRENT) {
+    errors.push(`world uses a newer terrain generator (${raw.genVersion} > ${GEN_VERSION_CURRENT})`);
+  }
   if (errors.length) return { ok: false, errors };
 
   const repaired = [];
+  // A world saved before generator versions existed was made by the legacy generator;
+  // regenerating it with a newer one would shift terrain features under the player's edits.
+  const genVersion = Number.isInteger(raw.genVersion) && raw.genVersion >= GEN_VERSION_LEGACY ? raw.genVersion : GEN_VERSION_LEGACY;
   const now = Date.now();
   const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 48) : (repaired.push('name'), 'Unnamed World');
   const createdAt = isNum(raw.createdAt) ? raw.createdAt : (repaired.push('createdAt'), now);
@@ -161,6 +169,7 @@ export function migrateWorld(raw) {
       name,
       seed: raw.seed >>> 0,
       version: WORLD_SAVE_VERSION,
+      genVersion,
       createdAt,
       updatedAt,
       time,

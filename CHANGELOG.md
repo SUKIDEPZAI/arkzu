@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 – Nâng cấp đồ họa, Giai đoạn C: cây, thực vật, nhân vật, HUD (2026-12-10)
+
+### Thêm / đổi
+- **26 biến thể cây** + 5 vật trang trí mặt đất (bụi, đá, khúc gỗ đổ), tất định theo seed, thân gỗ liền khối (`src/world/vegetation/TreeGenerator.js`).
+- Sinh cây mới (genVersion 2): mật độ + quy tắc khoảng cách + kiểm tra độ dốc + chọn biến thể theo trọng số; 8 hồ sơ thực vật dạng dữ liệu (`data/vegetation.js`).
+- **Tương thích save**: save có `genVersion`; world cũ giữ bộ sinh cây cũ; `WORLD_SAVE_VERSION` = 2; save từ bản mới hơn bị từ chối.
+- **Cỏ / hoa / dương xỉ / nấm / sậy bằng một InstancedMesh** (1 draw call), atlas cây 16 tile vẽ bằng code, gió, lọc theo preset (Low/Medium/High).
+- 2 block mới (nối cuối registry): `palm_leaves`, `cactus`. ChunkManager có sự kiện `meshed` / `unloaded`.
+- Nhân vật có skin pixel-art (mặt, tóc, áo, ba lô). HUD kiểu khung gỗ pixel, thanh máu / thể lực chia đoạn có icon.
+- Debug (`?debug`): `debugTreeShowcase()`, `debugSingleTree(id)`, `debugTeleport()`.
+- Test mới: 19 unit test (133 tổng), `test:e2e:vegetation`, `test:e2e:playerhud`.
+
+### Không làm (nói rõ)
+- Không thể "giống 100% PIXARK" (bản quyền); đây là thiết kế gốc. Chỉ một biome; chưa kiểm GPU / Android thật. Chi tiết: `docs/graphics/PHASE-C-REPORT.md`.
+
 ## 0.2.0 – Nâng cấp đồ họa, Giai đoạn B: block materials & texture atlas (2026-12-09)
 
 ### Thêm / đổi

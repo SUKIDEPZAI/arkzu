@@ -1,13 +1,28 @@
-import { SEA_LEVEL } from '../core/Config.js';
+import { SEA_LEVEL, GEN_VERSION_CURRENT, GEN_VERSION_LEGACY } from '../core/Config.js';
 import { SX, SY, SZ, voxelIndex } from './Chunk.js';
 import { createNoise2D, fbm2D } from './Noise.js';
-import { hash2DFloat } from './SeedGenerator.js';
+import { hash2D, hash2DFloat } from './SeedGenerator.js';
 import { BiomeManager } from './BiomeManager.js';
 import { AIR, WATER, BEDROCK, BlockIds } from './Voxel.js';
+import { VEGETATION_PROFILES, DEFAULT_VEGETATION_PROFILE } from './data/vegetation.js';
+import { MAX_TREE_RADIUS, buildTree, buildDecor, treeVariantIndex, decorVariantIndex } from './vegetation/TreeGenerator.js';
 
-const TREE_MARGIN = 2; // canopy radius: a tree rooted this far outside a chunk can still reach into it
-const REGION_W = SX + TREE_MARGIN * 2;
-const REGION_D = SZ + TREE_MARGIN * 2;
+/** genVersion 2: trees reach MAX_TREE_RADIUS; one extra ring is needed for the slope test at the rim. */
+const TREE_MARGIN_V2 = MAX_TREE_RADIUS;
+const SCAN_MARGIN_V2 = MAX_TREE_RADIUS + 1;
+
+const LEAF_IDS = new Set(Object.keys(BlockIds).filter((n) => n === 'leaves' || n.endsWith('_leaves')).map((n) => BlockIds[n]));
+
+/** Profiles with their variant ids resolved to indices once. */
+const PROFILES = Object.fromEntries(
+  Object.entries(VEGETATION_PROFILES).map(([id, p]) => {
+    const trees = p.trees.map((e) => ({ ...e, index: treeVariantIndex(e.v) }));
+    const decor = { density: p.decor.density, entries: p.decor.entries.map((e) => ({ ...e, index: decorVariantIndex(e.v) })) };
+    return [id, { ...p, trees, decor, maxDensity: Math.max(p.density, p.beachDensity), totalW: 0 }];
+  }),
+);
+
+const TREE_MARGIN = 2; // legacy (genVersion 1) canopy radius
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -22,8 +37,9 @@ export class TerrainGenerator {
    * @param {number} seed uint32
    * @param {BiomeManager} [biomes]
    */
-  constructor(seed, biomes = new BiomeManager(seed)) {
+  constructor(seed, biomes = new BiomeManager(seed), { genVersion = GEN_VERSION_CURRENT } = {}) {
     this.seed = seed >>> 0;
+    this.genVersion = genVersion === GEN_VERSION_LEGACY ? GEN_VERSION_LEGACY : GEN_VERSION_CURRENT;
     this.biomes = biomes;
     this._continental = createNoise2D(this.seed ^ 0x1a2b3c4d);
     this._hills = createNoise2D(this.seed ^ 0x5e6f7a8b);
@@ -46,6 +62,10 @@ export class TerrainGenerator {
    * @param {number} groundHeight result of getHeight(wx, wz)
    */
   getTreeHeight(wx, wz, groundHeight) {
+    if (this.genVersion >= GEN_VERSION_CURRENT) {
+      const root = this._treeRoot(wx, wz, (x, z) => (x === wx && z === wz ? groundHeight : this.getHeight(x, z)));
+      return root ? buildTree(root.index, root.seed).height : 0;
+    }
     const biome = this.biomes.getBiomeAt(wx, wz);
     const veg = biome.vegetation;
     const terrain = biome.terrain;
@@ -64,10 +84,14 @@ export class TerrainGenerator {
     const oz = chunk.cz * SZ;
 
     // Heights for the chunk plus a margin so border trees can be stamped.
+    const v2 = this.genVersion >= GEN_VERSION_CURRENT;
+    const M = v2 ? SCAN_MARGIN_V2 : TREE_MARGIN;
+    const REGION_W = SX + M * 2;
+    const REGION_D = SZ + M * 2;
     const heights = new Int16Array(REGION_W * REGION_D);
     for (let rz = 0; rz < REGION_D; rz++) {
       for (let rx = 0; rx < REGION_W; rx++) {
-        heights[rz * REGION_W + rx] = this.getHeight(ox + rx - TREE_MARGIN, oz + rz - TREE_MARGIN);
+        heights[rz * REGION_W + rx] = this.getHeight(ox + rx - M, oz + rz - M);
       }
     }
 
@@ -79,7 +103,7 @@ export class TerrainGenerator {
         const biome = this.biomes.getBiomeAt(wx, wz);
         const surface = biome.surface;
         const terrain = biome.terrain;
-        const h = heights[(z + TREE_MARGIN) * REGION_W + (x + TREE_MARGIN)];
+        const h = heights[(z + M) * REGION_W + (x + M)];
 
         let topId;
         let fillerId;
@@ -107,20 +131,156 @@ export class TerrainGenerator {
       }
     }
 
-    // Trees (including ones rooted in neighbouring chunks).
-    for (let rz = 0; rz < REGION_D; rz++) {
-      for (let rx = 0; rx < REGION_W; rx++) {
-        const wx = ox + rx - TREE_MARGIN;
-        const wz = oz + rz - TREE_MARGIN;
-        const ground = heights[rz * REGION_W + rx];
-        const trunk = this.getTreeHeight(wx, wz, ground);
-        if (trunk > 0) this._stampTree(chunk, wx, ground, wz, trunk);
+    if (v2) this._stampVegetation(chunk, heights, M, REGION_W, REGION_D);
+    else {
+      // Legacy trees (genVersion 1): one fixed shape, kept so old worlds do not change.
+      for (let rz = 0; rz < REGION_D; rz++) {
+        for (let rx = 0; rx < REGION_W; rx++) {
+          const wx = ox + rx - M;
+          const wz = oz + rz - M;
+          const ground = heights[rz * REGION_W + rx];
+          const trunk = this.getTreeHeight(wx, wz, ground);
+          if (trunk > 0) this._stampTree(chunk, wx, ground, wz, trunk);
+        }
       }
     }
 
     chunk.recomputeTopY();
     chunk.generated = true;
     return chunk;
+  }
+
+  // ------------------------------------------------- genVersion 2 vegetation
+
+  _profileAt(wx, wz) {
+    const biome = this.biomes.getBiomeAt(wx, wz);
+    return { biome, profile: PROFILES[biome.vegetation.profile] ?? PROFILES[DEFAULT_VEGETATION_PROFILE] };
+  }
+
+  /**
+   * Decides whether a tree is rooted at this column. A pure function of
+   * (seed, wx, wz) and terrain heights, so every chunk reaching this column
+   * agrees. `hOf(x, z)` returns the ground height.
+   * @returns {{index:number, seed:number, ground:number} | null}
+   */
+  _treeRoot(wx, wz, hOf) {
+    const { biome, profile } = this._profileAt(wx, wz);
+    const p = hash2DFloat(this.seed ^ 0x7ee5, wx, wz);
+    if (p >= profile.maxDensity) return null; // cheap early-out: almost every column ends here
+    const terrain = biome.terrain;
+    const ground = hOf(wx, wz);
+    if (ground <= SEA_LEVEL) return null;
+    if (ground > biome.vegetation.treeMaxGroundHeight || ground > terrain.stoneLine) return null;
+    const beach = ground <= SEA_LEVEL + terrain.beachBand + 1;
+    if (p >= (beach ? profile.beachDensity : profile.density)) return null;
+    if (Math.abs(hOf(wx + 1, wz) - ground) > 2 || Math.abs(hOf(wx - 1, wz) - ground) > 2) return null;
+    if (Math.abs(hOf(wx, wz + 1) - ground) > 2 || Math.abs(hOf(wx, wz - 1) - ground) > 2) return null;
+
+    // Spacing: the candidate with the lowest priority value in its neighbourhood wins.
+    const sp = profile.spacing;
+    for (let dz = -sp; dz <= sp; dz++) {
+      for (let dx = -sp; dx <= sp; dx++) {
+        if ((dx === 0 && dz === 0) || dx * dx + dz * dz > sp * sp) continue;
+        const q = hash2DFloat(this.seed ^ 0x7ee5, wx + dx, wz + dz);
+        if (q < p && q < profile.maxDensity) return null;
+      }
+    }
+
+    let total = 0;
+    const eligible = [];
+    for (const e of profile.trees) {
+      if (e.zone !== 'any' && e.zone !== (beach ? 'beach' : 'land')) continue;
+      if (e.minGround !== undefined && ground < e.minGround) continue;
+      if (e.maxGround !== undefined && ground > e.maxGround) continue;
+      eligible.push(e);
+      total += e.w;
+    }
+    if (!eligible.length) return null;
+    let r = hash2DFloat(this.seed ^ 0xabc1, wx, wz) * total;
+    let pick = eligible[eligible.length - 1];
+    for (const e of eligible) {
+      if (r < e.w) {
+        pick = e;
+        break;
+      }
+      r -= e.w;
+    }
+    return { index: pick.index, seed: hash2D(this.seed ^ 0x51ed, wx, wz), ground };
+  }
+
+  /** Small ground props (bushes, rocks, fallen logs) rooted at this column, or null. */
+  _decorRoot(wx, wz, hOf) {
+    const { biome, profile } = this._profileAt(wx, wz);
+    if (hash2DFloat(this.seed ^ 0xdec0, wx, wz) >= profile.decor.density) return null;
+    const terrain = biome.terrain;
+    const ground = hOf(wx, wz);
+    if (ground <= SEA_LEVEL + terrain.beachBand || ground > terrain.stoneLine) return null;
+    if (Math.abs(hOf(wx + 1, wz) - ground) > 2 || Math.abs(hOf(wx - 1, wz) - ground) > 2) return null;
+    if (Math.abs(hOf(wx, wz + 1) - ground) > 2 || Math.abs(hOf(wx, wz - 1) - ground) > 2) return null;
+    const entries = profile.decor.entries;
+    let total = 0;
+    for (const e of entries) total += e.w;
+    let r = hash2DFloat(this.seed ^ 0xdec1, wx, wz) * total;
+    let pick = entries[entries.length - 1];
+    for (const e of entries) {
+      if (r < e.w) {
+        pick = e;
+        break;
+      }
+      r -= e.w;
+    }
+    return { index: pick.index, seed: hash2D(this.seed ^ 0xdec2, wx, wz), ground };
+  }
+
+  /** Writes a variant's voxels into the chunk. Trees: logs may replace leaves. Decor: air only. */
+  _stampVoxels(chunk, wx, ground, wz, voxelsList, decor) {
+    const ox = chunk.cx * SX;
+    const oz = chunk.cz * SZ;
+    const voxels = chunk.voxels;
+    for (let i = 0; i < voxelsList.length; i += 5) {
+      const lx = wx + voxelsList[i] - ox;
+      const y = ground + voxelsList[i + 1];
+      const lz = wz + voxelsList[i + 2] - oz;
+      if (lx < 0 || lx >= SX || lz < 0 || lz >= SZ || y < 1 || y >= SY) continue;
+      const idx = voxelIndex(lx, y, lz);
+      const cur = voxels[idx];
+      if (cur === AIR || (!decor && voxelsList[i + 4] === 1 && LEAF_IDS.has(cur))) voxels[idx] = voxelsList[i + 3];
+    }
+  }
+
+  _stampVegetation(chunk, heights, M, W, D) {
+    const ox = chunk.cx * SX;
+    const oz = chunk.cz * SZ;
+    const hOf = (x, z) => {
+      const rx = x - ox + M;
+      const rz = z - oz + M;
+      return rx >= 0 && rx < W && rz >= 0 && rz < D ? heights[rz * W + rx] : this.getHeight(x, z);
+    };
+    const trees = [];
+    for (let rz = 1; rz < D - 1; rz++) {
+      for (let rx = 1; rx < W - 1; rx++) {
+        const wx = ox + rx - M;
+        const wz = oz + rz - M;
+        const root = this._treeRoot(wx, wz, hOf);
+        if (!root) continue;
+        const built = buildTree(root.index, root.seed);
+        if (root.ground + built.height >= SY - 1) continue; // would be cut off by the world ceiling
+        trees.push({ wx, wz, ground: root.ground, built });
+      }
+    }
+    for (const t of trees) this._stampVoxels(chunk, t.wx, t.ground, t.wz, t.built.voxels, false);
+
+    // Ground decor only needs a small margin (its radius is <= 3).
+    const dm = M - 4;
+    for (let rz = dm; rz < D - dm; rz++) {
+      for (let rx = dm; rx < W - dm; rx++) {
+        const wx = ox + rx - M;
+        const wz = oz + rz - M;
+        const root = this._decorRoot(wx, wz, hOf);
+        if (!root) continue;
+        this._stampVoxels(chunk, wx, root.ground, wz, buildDecor(root.index, root.seed).voxels, true);
+      }
+    }
   }
 
   _stampTree(chunk, wx, groundY, wz, trunk) {

@@ -3,10 +3,12 @@
 ## Đã chạy thật (2026-12-08)
 | Bộ | Lệnh | Kết quả |
 |---|---|---|
-| Unit (node:test) | `npm test` | 114 / 114 đạt |
+| Unit (node:test) | `npm test` | 133 / 133 đạt |
 | E2E desktop + giả lập điện thoại | `npm run build && npm run test:e2e` | 67 / 67 đạt |
 | Vật liệu / atlas (đồ họa B) | `npm run build && npm run test:e2e:materials` | 10 / 10 đạt |
 | Đường dẫn con (GitHub Pages) | `npm run build && npm run test:e2e:subpath` | 6 / 6 đạt |
+| Cây / thực vật (đồ họa C) | `npm run build && npm run test:e2e:vegetation` | 12 / 12 đạt |
+| Nhân vật + HUD (đồ họa C) | `npm run build && npm run test:e2e:playerhud` | 4 / 4 đạt |
 | Build production | `npm run build` | thành công (JS ~91 kB, three ~535 kB, gzip tổng ~160 kB) |
 
 ## Unit test (88) bao gồm

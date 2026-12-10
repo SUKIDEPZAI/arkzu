@@ -151,6 +151,10 @@ export const BLOCK_DEFS = Object.freeze([
   solid('iron_ore', 'Iron Ore', 'ore', 'iron_ore', { hardness: 3.5 }),
   solid('gold_ore', 'Gold Ore', 'ore', 'gold_ore', { hardness: 3.5, sound: 'metal' }),
   solid('copper_ore', 'Copper Ore', 'ore', 'copper_ore', { hardness: 3, sound: 'metal' }),
+
+  // ---- graphics phase C: vegetation blocks (appended; ids stay stable) ------------
+  leaf('palm_leaves', 'Palm Fronds', 'palm_leaves'),
+  solid('cactus', 'Cactus', 'plants', { top: 'cactus_top', bottom: 'cactus_top', side: 'cactus_side' }, { hardness: 0.4, tool: 'hand', sound: 'grass', roughness: 0.8 }),
 ]);
 
 /** The ids that existed before the overhaul. A unit test pins this list. */

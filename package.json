@@ -1,6 +1,6 @@
 {
   "name": "pixel-wild-survival-3d",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "PIXEL WILD: SURVIVAL 3D - voxel open-world survival game (Three.js + Vite). Phase 0-1 foundation.",
@@ -13,7 +13,9 @@
     "test:e2e:materials": "node tests/e2e/materials.mjs",
     "test:e2e:subpath": "node tests/e2e/subpath.mjs",
     "test:e2e:flat": "SITE_DIR=site SITE_PREFIX=/arkzu/ node tests/e2e/subpath.mjs",
-    "build:flat": "node scripts/build-flat.mjs"
+    "build:flat": "node scripts/build-flat.mjs",
+    "test:e2e:vegetation": "node tests/e2e/vegetation.mjs",
+    "test:e2e:playerhud": "node tests/e2e/player-hud.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

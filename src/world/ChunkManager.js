@@ -43,7 +43,21 @@ export class ChunkManager {
     this._offsetCache = new Map();
     /** @type {Map<number, {dx:number,dz:number,d2:number}[]>} */
     this._genCache = new Map();
+    /** Listeners for 'meshed' (entry) and 'unloaded' (chunk); used by systems that decorate chunks. */
+    this._listeners = { meshed: new Set(), unloaded: new Set() };
     this.stats = { loaded: 0, meshed: 0, triangles: 0, generatedTotal: 0, meshedTotal: 0 };
+  }
+
+  /** @returns {() => void} unsubscribe */
+  addListener(type, fn) {
+    const set = this._listeners[type];
+    if (!set) throw new Error(`Unknown chunk event: ${type}`);
+    set.add(fn);
+    return () => set.delete(fn);
+  }
+
+  _emit(type, arg) {
+    for (const fn of this._listeners[type]) fn(arg);
   }
 
   // ---------------------------------------------------------------- queries
@@ -317,6 +331,7 @@ export class ChunkManager {
     entry.dirty = false;
     entry.meshed = true;
     this.stats.meshedTotal++;
+    this._emit('meshed', entry);
   }
 
   _applyGeometry(mesh, data, chunk, result, material, isLiquid) {
@@ -370,6 +385,7 @@ export class ChunkManager {
     }
     this._priorityDirty.delete(key);
     this.entries.delete(key);
+    this._emit('unloaded', entry.chunk);
   }
 
   _refreshStats() {
