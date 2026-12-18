@@ -31,9 +31,9 @@
           d.id = 'pw-start-notice';
           d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#0d1a12;color:#e8f3e8;font:16px/1.5 system-ui,sans-serif;text-align:center;z-index:99';
           d.innerHTML = '<div style="max-width:560px"><h2 style="color:#ffc94d;margin:0 0 12px">PIXEL WILD chưa khởi động được</h2>' +
-            '<p>Trang này đang phục vụ <b>mã nguồn</b> chưa build (hoặc mạng quá chậm). ' +
-            'Hãy đưa bản đã build (<code>index.html</code> + các file <code>.js</code>/<code>.css</code>) lên GitHub Pages, ' +
-            'hoặc bật GitHub Actions trong Settings → Pages. Xem README.</p></div>';
+            '<p>Không tải được module game đã build. Hãy kiểm tra GitHub Actions → ' +
+            '<b>Deploy to GitHub Pages</b> và xác nhận workflow đã publish thư mục <code>dist/</code>. ' +
+            'Trong Settings → Pages, chọn <b>Source: GitHub Actions</b>. Xem README để xử lý.</p></div>';
           document.body.appendChild(d);
         }
         window.__pwNotice = notice;

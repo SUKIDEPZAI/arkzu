@@ -30,6 +30,18 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Verify the Pages artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -n "$(find dist -type f -name '*.js' -print -quit)"
+          test -n "$(find dist -type f -name '*.css' -print -quit)"
+          if grep -Eq 'src="/src/main\.js|href="/src/' dist/index.html; then
+            echo 'ERROR: dist/index.html still points to raw source paths.'
+            exit 1
+          fi
+          echo 'Pages artifact contains the built HTML, JavaScript and CSS bundles.'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
