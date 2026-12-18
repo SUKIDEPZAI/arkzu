@@ -621,6 +621,7 @@ export class Game {
     });
     bus.on('player:landed', () => this.audio.playLand());
     bus.on('player:hurt', () => {
+      this.model.playAction('hit', 0.5);
       this.audio.playHurt();
       this.ui.hud.flashHurt();
     });
